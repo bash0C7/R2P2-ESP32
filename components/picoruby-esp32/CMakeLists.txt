@@ -42,12 +42,17 @@ else()
     -DMRBC_USE_FLOAT=2
     -DMRC_CUSTOM_ALLOC
     -DPICORB_VM_MRUBYC
+    -DMRBC_TASK_SCHEDULER_HOOK
   )
 endif()
 
 if(CONFIG_ESP_WIFI_ENABLED AND DEFINED ENV{USE_WIFI})
   list(APPEND ADDITIONAL_DEFINITIONS -DUSE_WIFI)
   set(MRUBY_USE_WIFI $ENV{USE_WIFI})
+endif()
+
+if(CONFIG_BT_NIMBLE_ENABLED)
+  set(MRUBY_USE_BLE 1)
 endif()
 
 if(DEFINED ENV{HEAP_SIZE})
@@ -68,6 +73,9 @@ set(MRUBY_ENV
 )
 if(MRUBY_USE_WIFI)
   list(APPEND MRUBY_ENV USE_WIFI=${MRUBY_USE_WIFI})
+endif()
+if(MRUBY_USE_BLE)
+  list(APPEND MRUBY_ENV USE_BLE=${MRUBY_USE_BLE})
 endif()
 
 # Pick up the port sources of the gems the build config enables.
@@ -132,6 +140,7 @@ idf_component_register(
     nvs_flash
     esp_psram
     esp_driver_usb_serial_jtag
+    bt
 )
 
 add_definitions(
