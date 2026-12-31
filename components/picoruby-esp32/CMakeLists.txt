@@ -76,6 +76,18 @@ set(MRUBY_ENV
   CONFIG_IDF_TARGET=${CONFIG_IDF_TARGET}
   CONFIG_BT_NIMBLE_ENABLED=${CONFIG_BT_NIMBLE_ENABLED}
 )
+# From ESP-IDF 6 the C library is picolibc unless sdkconfig says otherwise, and
+# libmruby.a has to be compiled for the same one.
+if(CONFIG_LIBC_PICOLIBC)
+  list(APPEND MRUBY_ENV CONFIG_LIBC_PICOLIBC=${CONFIG_LIBC_PICOLIBC})
+endif()
+
+# ESP-IDF 6 has Mbed TLS 4. The headers of the gem are those of Mbed TLS 3 and
+# do not fit it, so the component takes the ones of ESP-IDF.
+set(MBEDTLS_INCLUDE_DIRS ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-mbedtls/include)
+if("${IDF_VERSION_MAJOR}" VERSION_LESS 6)
+  list(APPEND MBEDTLS_INCLUDE_DIRS ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-mbedtls/lib/mbedtls/include)
+endif()
 if(MRUBY_USE_WIFI)
   list(APPEND MRUBY_ENV USE_WIFI=${MRUBY_USE_WIFI})
 endif()
@@ -120,8 +132,7 @@ idf_component_register(
     ${COMPONENT_DIR}/picoruby/include
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-mrubyc/lib/mrubyc/src
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-machine/include
-    ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-mbedtls/include
-    ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-mbedtls/lib/mbedtls/include
+    ${MBEDTLS_INCLUDE_DIRS}
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-littlefs/ports/esp32
     ${COMPONENT_DIR}/picoruby/mrbgems/mruby-compiler/include
     ${COMPONENT_DIR}/picoruby/mrbgems/mruby-compiler/vendor/prism/include
@@ -140,6 +151,7 @@ idf_component_register(
     esp_hw_support
     spi_flash
     nvs_flash
+    mbedtls
     esp_psram
     esp_driver_usb_serial_jtag
 )
